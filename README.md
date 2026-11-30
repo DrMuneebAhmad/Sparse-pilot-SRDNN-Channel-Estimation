@@ -1,88 +1,85 @@
 # Sparse-Pilot Channel Estimation with Super-Resolution and Denoising
 
-A MATLAB and Python demonstration of sparse-pilot channel estimation with super-resolution (SR) and denoising networks (DnN), inspired by Ahmad et al., *Computer Networks* (2023).
+A MATLAB and Python demonstration of sparse-pilot channel estimation using compact super-resolution and denoising networks, inspired by Ahmad et al., *Computer Networks* (2023).
 
-The repository illustrates the paper's channel-image idea. Noisy pilot estimates are expanded to a full time–frequency image, a learned reconstruction stage refines that image, and a second learned stage reduces the remaining error.
-
-It contains **two models**:
-
-| Model | Framework | Parameters | Where |
-|---|---|---:|---|
-| **Compact SRDnN** (original) | NumPy / base MATLAB, weights embedded as source arrays | 1,898 | `srdnn_demo.py`, `srdnn_channel_demo.m` |
-| **Improved SRDnN** (new) | PyTorch | 76,644 | `train_srdnn_improved.py`, `evaluate_improved.py` |
-
-On the same 2,000 held-out channel grids, the improved model is **1.0–1.4 dB better** than the compact model at every pilot SNR (21–28% lower MSE). Its gap to the exact-statistics LMMSE bound narrows from 1.2–2.2 dB to 0.17–0.73 dB.
+The repository illustrates the paper's central channel-image concept with a newly trained, small model: expand noisy pilot estimates to a complete time–frequency image, refine that image using a learned reconstruction stage, and apply a second learned stage to reduce estimation error. The code includes fixed trained weights as source arrays, so evaluation runs without downloading a dataset, loading a separate model file, or retraining.
 
 ## Connection to the published paper
 
 **M. Ahmad, T. Shakeel, and S. Y. Shin**, “Image super resolution based channel estimation for future wireless communication,” *Computer Networks*, vol. 237, article 110057, 2023. DOI: [10.1016/j.comnet.2023.110057](https://doi.org/10.1016/j.comnet.2023.110057).
 
-Both models follow the paper's main idea: the complex time–frequency channel response is treated as an image estimated from sparse pilots, followed by learned reconstruction and denoising. Both learned stages are trained sequentially against clean simulated channels.
+The connection is the treatment of a complex time–frequency channel response as an image estimated from sparse pilots, followed by learned reconstruction and denoising. Real and imaginary values are processed separately, and the two stages are trained sequentially against clean simulated channels.
 
-This is a **paper-inspired concept demonstration** written and trained from scratch. It is not the original implementation, and it does not reproduce the paper's numbers. The channel settings, grid, network architectures, and SNR conditioning are choices made for this repository. The experiment isolates one effective scalar channel link. The paper's full massive-MIMO/NOMA system, beamforming, waveform comparison, SIC, and symbol-error evaluation are outside this demo.
+This is a **paper-inspired concept demonstration**, using newly written code and newly trained weights. It is not the original MATLAB implementation or a numerical reproduction of the paper. The channel settings, grid, compact CNN architecture, residual connections, and SNR-conditioned denoiser are specified choices for this repository. The experiment isolates one effective scalar channel link; the paper's complete massive-MIMO/NOMA system, beamforming, waveform comparison, SIC, and symbol-error evaluation are outside this demo.
 
 | Paper concept | Demonstration |
 |---|---|
 | Channel response represented as an image | A 33×17 complex time–frequency channel grid |
 | Sparse pilot observations | A 9×5 lattice of noisy LS estimates |
-| Super-resolution reconstruction | Bilinear expansion followed by a learned SR network (compact CNN, or SRCNN in the improved model) |
-| Denoising after reconstruction | A separately trained residual CNN applied to the SR output (DnCNN-style in the improved model) |
+| Super-resolution reconstruction | Bilinear expansion followed by a learned spatial correction |
+| Denoising after reconstruction | A separately trained residual CNN applied to the SR output |
 | Supervised channel estimation | Clean simulated channel values provide continuous regression targets |
 | Classical reference estimators | Bilinear LS and exact-statistics LMMSE |
+
+The public author preprint was also consulted: [author-posted record](https://ssrn.com/abstract=4378338). Equation numbering and exposition may differ between that version and the publisher version.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `srdnn_channel_demo.m` | MATLAB: channel generation, pilots, compact model estimation, NMSE evaluation |
+| `srdnn_channel_demo.m` | MATLAB channel generation, pilot observations, estimation, and NMSE evaluation |
 | `plot_srdnn_results.m` | MATLAB plots and editable `.fig` output |
-| `srdnn_model.m` | Compact model weights and configuration as MATLAB source arrays |
-| `srdnn_demo.py` | Python evaluation and plots for the compact model |
-| `train_srdnn.py` | Channel generator, interpolation, and NumPy training of the compact model |
-| `srdnn_weights.py` | Compact model weights and configuration as Python source arrays |
-| `train_srdnn_improved.py` | **New.** PyTorch definition and three-stage training of the improved SRDnN |
-| `evaluate_improved.py` | **New.** Evaluates compact and improved models side by side on the same test set |
-| `plot_improved.py` | **New.** NMSE comparison, reconstruction example, and training-curve figures |
-| `models/improved_srdnn.pt` | **New.** Trained improved-model weights and training log |
-| `models/sr_stage.pt` | **New.** SR-stage checkpoint used to start DnN training |
-| `results_improved/` | **New.** CSV, NPZ, and PNG/PDF results of the improved evaluation |
+| `srdnn_model.m` | Fixed trained weights and configuration as MATLAB source arrays |
+| `srdnn_demo.py` | Python evaluation and plotting |
+| `train_srdnn.py` | Synthetic training data, regression labels, and two-stage NumPy training |
+| `srdnn_weights.py` | The same fixed trained weights and configuration as Python source arrays |
+| `README.md` | Settings, equations, data provenance, training, interpretation, and paper connection |
 
-## Quick start
+The download contains only these source files and this README. Result files, figures, and optional retrained weights are created when the programs run.
 
-### Compact model — Python
+## Run in MATLAB
 
-```bash
-python -m pip install numpy scipy matplotlib
-python srdnn_demo.py                          # 2,000 test grids -> results_python/
-python srdnn_demo.py --frames 100 --no-plots  # quick check
-```
-
-### Compact model — MATLAB
+Set this folder as the MATLAB current folder and run:
 
 ```matlab
-out = srdnn_channel_demo;               % 2,000 test grids, figures in results/
-out = srdnn_channel_demo(100, false);   % quick check, no figures
+out = srdnn_channel_demo;
 ```
 
-Evaluation uses base MATLAB only; no toolboxes are needed. The MATLAB-compatible code was run in GNU Octave 9.4.0; native MATLAB was not tested. MATLAB/Octave and NumPy draw different random samples from the same seed, so their test sets differ slightly. The improved model is currently Python-only.
+The default evaluates 2,000 new channel grids at six pilot SNR values and creates two figures. It saves CSV/MAT numerical results and PNG/PDF/FIG plots in `results`.
 
-### Improved model — Python / PyTorch
+For a shorter numerical check without figures:
+
+```matlab
+out = srdnn_channel_demo(100, false);
+```
+
+To select an output folder:
+
+```matlab
+out = srdnn_channel_demo(2000, true, 'my_results');
+```
+
+Evaluation and network inference use base MATLAB; no Deep Learning, Communications, or Image Processing Toolbox is required. Training is provided in Python. The numerical MATLAB-compatible program was executed using GNU Octave 9.4.0; native MATLAB execution and MATLAB figure rendering were not tested. MATLAB and Octave can produce different random samples from the same seed, so the exact table below refers to the recorded Octave run.
+
+## Run in Python
+
+Python 3.12 was used, with these package versions:
 
 ```bash
-python -m pip install numpy scipy matplotlib torch
-python evaluate_improved.py                   # uses models/improved_srdnn.pt -> results_improved/
-python plot_improved.py results_improved      # figures
+python -m pip install numpy==2.3.5 scipy==1.17.0 matplotlib==3.10.8
+python srdnn_demo.py
 ```
 
-To retrain from scratch (≈15–20 minutes on 2 CPU cores):
+The default evaluates 2,000 new channel grids and writes numerical results and both figures to `results_python`.
 
 ```bash
-python train_srdnn_improved.py 4000 3000 1500   # SR steps, DnN steps, joint fine-tune steps
+python srdnn_demo.py --frames 100 --no-plots
+python srdnn_demo.py --frames 2000 --out my_python_results
 ```
 
-The improved results were produced with Python 3.13, NumPy 2.5.3, SciPy 1.18.1, Matplotlib 3.11.2, and PyTorch 2.15.0 (CPU).
+The two languages use the same channel distribution, estimators, and embedded learned parameters. Their random generators differ, so independently generated test results need not be identical. Network outputs agree to numerical precision when both languages receive identical channel/noise fixtures.
 
-## Simulation settings (shared by both models)
+## Simulation settings
 
 | Setting | Value |
 |---|---|
@@ -102,9 +99,10 @@ The improved results were produced with Python 3.13, NumPy 2.5.3, SciPy 1.18.1, 
 | Observation noise | Independent proper complex Gaussian |
 | Complex noise variance | `10^(-pilot_SNR_dB/10)` |
 | Population mean channel power | 1 |
-| Held-out test set | 2,000 independent channel grids, seed 31003 |
+| Main held-out test size | 2,000 independent channel grids |
+| Test seed | 31003; NumPy and MATLAB/Octave use different generators |
 
-These are discrete simulation settings. No physical speed, carrier frequency, standardized propagation profile, or measured deployment is claimed.
+These are discrete simulation settings. No physical speed, carrier frequency, standardized propagation profile, or deployment measurement is claimed.
 
 The channel is generated as
 
@@ -121,30 +119,56 @@ g_\ell[t]=\rho g_\ell[t-1]+\sqrt{1-\rho^2}\,w_\ell[t],
 \quad w_\ell[t]\sim\mathcal{CN}(0,p_\ell).
 $$
 
-Initial states and innovations are independent across taps and channel grids. Multipath delays give frequency correlation, and the AR process gives temporal correlation.
+The initial state and innovations are independent across taps and channel grids. This gives frequency correlation from the multipath delays and temporal correlation from the AR process.
 
-## Data and regression labels
+## How data and regression labels are made
 
-All data are synthetic, drawn from the channel law above. No measured dataset, external image dataset, original-paper dataset, or original-paper weights are used.
+All data are generated synthetically from the stated channel law. No measured dataset, external image dataset, original-paper dataset, or original-paper weights are used.
 
-At pilot positions the simulator produces
+For each channel grid, the simulator knows its clean channel $H$. At pilot positions it produces
 
 $$
 Y_p=H_pX_p+N_p,\qquad X_p=1,\qquad Z_p=Y_p/X_p=H_p+N_p.
 $$
 
-The 45 noisy pilot estimates are bilinearly expanded to all 561 grid positions, giving the input image $X$. Boundary pilots are included, so no extrapolation is needed. The clean channel $H$ is the regression target; it is used for training labels and test-error calculation only, never as an estimator input. Both models also receive the known pilot SNR as side information.
+The continuous clean channel values are the supervision. There are no classification labels such as “good channel” and “bad channel.” Real and imaginary targets are processed separately using the same real-valued network weights.
 
-| Stage | Input | Learns | Output |
+The input image $X$ is obtained by bilinearly expanding the 45 noisy pilot estimates to all 561 grid positions. Boundary pilot positions are included, so this expansion does not extrapolate beyond the pilot lattice.
+
+| Training stage | Input | Regression target for the predicted correction | Final stage output |
 |---|---|---|---|
-| Super-resolution | Expanded pilot image $X$ (+ SNR in the improved model) | correction $H-X$ | $A=X+f_{\mathrm{SR}}(X)$ |
-| Denoising | SR output $A$ + SNR | correction $H-A$ | $\widehat H=A+f_{\mathrm{DnN}}(A,\mathrm{SNR})$ |
+| Super-resolution | Expanded pilot image $X$ | $H-X$ | $A=X+f_{\mathrm{SR}}(X)$ |
+| Denoising | Frozen SR output $A$, plus known pilot SNR | $H-A$ | $\widehat H=A+f_{\mathrm{DnN}}(A,\mathrm{SNR})$ |
 
-The interpolation performs the resolution increase; the SR network learns a correction to the interpolated values. Bilinear interpolation assumes local linear variation, while the true channel has complex-exponential frequency structure and correlated time evolution. Learning can reduce the interpolation error, but it does not create new observations.
+The optimizer minimizes squared error between predicted and true corrections. Because the input is added back, this is equivalent to minimizing the final reconstructed channel error for the sampled training pixels. The clean channel is used for training labels and for test-error calculation; it is never supplied as an estimator input during testing. The denoiser does receive the known simulation SNR, an explicit side-information assumption.
 
-## Compact SRDnN (original model)
+| Split | Independent complex channel grids | Role |
+|---|---:|---|
+| Training | 6,000 | Fit network parameters |
+| Validation | 240 | Select the best checkpoint |
+| Main evaluation | 2,000 | Report held-out estimation performance |
 
-Each stage is a three-layer residual CNN implemented as patch extraction and matrix multiplication, so it runs in base MATLAB and NumPy:
+Training and validation use separate channel seeds, 31001 and 31002. The stage-specific random generators use 32001 and 32002 for initialization, sampling, and noise. Each update selects training grids and generates fresh pilot noise. The split is made at the whole-channel-grid level, before extracting patches, so patches of a test grid do not enter training. The test set does not select checkpoints.
+
+## Where super-resolution happens
+
+In `srdnn_channel_demo.m`, the pilot lattice is expanded by `upsample`, and the result is passed to **`super_resolution_stage`**. In `srdnn_demo.py`, the corresponding operations are `interpolate` and **`super_resolution_stage`**.
+
+The expansion increases the image size from 9×5 measurements to a 33×17 grid. The learned SR stage then refines that expanded image using 5×5 spatial neighborhoods. The resolution increase itself is performed by interpolation; the CNN learns a correction to the interpolated values. This makes the distinction between deterministic expansion and learned reconstruction explicit.
+
+Bilinear interpolation assumes local linear variation. A multipath channel's frequency response contains complex exponential structure, and its time evolution is correlated. Training can teach a local reconstruction rule that reduces errors left by the fixed interpolation rule. It does not create new independent observations or guarantee recovery of arbitrary unobserved channel details.
+
+## Where denoising happens
+
+Both evaluation files next call **`denoising_stage`** on the SR output. This second network is trained after the SR network has been frozen, so it learns to correct the errors present at that particular stage. It also receives `pilot_SNR_dB/25` as a constant conditioning feature.
+
+Interpolation propagates pilot noise into neighboring grid points. A reconstruction network trained at high SNR can also amplify noise when used at lower SNR. The denoiser learns how spatially related channel values and the stated noise level can help reduce the total reconstruction error. Its target corrects both noise-related errors and remaining reconstruction errors; it is not restricted to removing independent white noise.
+
+The clean channel and its noise component are not available to the denoiser during inference. It predicts its correction from the SR image and known SNR alone.
+
+## Network architecture and training
+
+Each stage is a three-layer residual CNN represented by patch extraction and ordinary matrix multiplications:
 
 | Operation | SR stage | Denoising stage |
 |---|---|---|
@@ -152,103 +176,95 @@ Each stage is a three-layer residual CNN implemented as patch extraction and mat
 | First convolution | 24 features, ReLU | 24 features, ReLU |
 | Second convolution | 12 features, 1×1, ReLU | 12 features, 1×1, ReLU |
 | Reconstruction convolution | One scalar correction, 1×1 | One scalar correction, 1×1 |
-| Skip connection | Add correction to input | Add correction to SR image |
+| Skip connection | Add correction to input image | Add correction to SR image |
+| Border handling | Replicate edge values | Replicate edge values |
 | Trainable parameters | 937 | 961 |
 
-Real and imaginary parts are processed **separately** with shared weights. Training: SR at 25 dB only (6,000 Adam updates), DnN at 0–25 dB (8,000 updates), 16 grids from a fixed pool of 6,000 per update, 1,024 sampled pixels per update. Retrain with `python train_srdnn.py`; the result is written to `models/compact_srdnn_weights.mat` and can be evaluated with `--weights` (Python) or the fourth argument of `srdnn_channel_demo` (MATLAB).
+Weights are shared across image positions and between real and imaginary processing. The denoiser's SNR feature acts as a noise-level-dependent first-layer bias. No batch normalization is used. The total model has 1,898 learned parameters.
 
-## Improved SRDnN (new model)
-
-### Limitations of the compact model that motivated the changes
-
-1. **SR stage trained only at 25 dB.** At 0–10 dB it is worse than plain bilinear interpolation because it amplifies noise it never saw in training.
-2. **5×5 receptive field.** With a pilot spacing of 4, each output sees only about two pilots per axis, while the channel is correlated across the whole 17-symbol grid.
-3. **Real and imaginary parts processed independently**, so their joint structure is not used.
-4. **Very small capacity (1,898 parameters) and a fixed 6,000-grid training pool.**
-
-### What changed
-
-| | Compact SRDnN | Improved SRDnN |
-|---|---|---|
-| Input | Re and Im separately | Joint 2-channel Re+Im image plus an SNR map (3 input channels) |
-| SR network | One 5×5 layer → 1×1 → 1×1, 24/12 features | **SRCNN**: 9×9 → 1×1 → 5×5, 64/32 features (receptive field 13×13) |
-| Denoising network | Same as SR plus an SNR bias | **DnCNN-style**: 8 conv 3×3 layers, 32 features, BatchNorm, residual learning |
-| SR training SNR | 25 dB only | Uniform 0–25 dB |
-| Training data | Fixed pool of 6,000 grids | Fresh synthetic channels every step |
-| Training schedule | SR → DnN | SR → DnN (SR frozen) → joint end-to-end fine-tune |
-| Border handling | Replicate edges | Replicate edges |
-| Parameters | 1,898 | 76,644 (SR 19,298 + DnN 57,346) |
-
-### Training settings
-
-| Setting | Value |
+| Training setting | Value |
 |---|---|
-| Batch | 64 fresh complex channel grids per step |
-| Training SNR | Uniform 0–25 dB per grid, both stages |
-| Loss | MSE between estimated and true channel (Re and Im) |
-| Optimizer | Adam, cosine learning-rate decay to 2% of the initial value |
-| Stage 1: SR | 4,000 steps, learning rate 1e-3 |
-| Stage 2: DnN (SR frozen) | 3,000 steps, learning rate 1e-3 |
-| Stage 3: joint fine-tune | 1,500 steps, learning rate 2e-4 |
-| Validation | 600 grids (channel seed 31002), SNR 0–25 dB, every 250 steps; best checkpoint kept |
-| Seeds | Training stream 41001, PyTorch 41000, validation noise 41002; test seed 31003 is never used in training |
+| SR training SNR | 25 dB |
+| Denoiser training SNR | Uniformly sampled from 0 to 25 dB |
+| SR/DnN optimizer updates | 6,000 / 8,000 |
+| Complex training grids selected per update | 16 |
+| Real/imaginary pixel patches sampled per update | 1,024 |
+| Loss | Mean squared correction error |
+| Optimizer | Handwritten Adam in NumPy |
+| Initial learning rate | 0.001 |
+| Learning-rate change | Multiply by 0.35 after 75% of updates |
+| Adam moments and epsilon | 0.9, 0.999, and $10^{-8}$ |
+| Validation frequency | Every 400 updates, plus the first update |
+| Checkpoint criterion | Lowest validation complex-image MSE |
+| Supplied SR/DnN checkpoint updates | 6,000 / 7,600 |
 
-The DnN uses BatchNorm and Kaiming initialization, as in DnCNN. A first attempt without them produced a "dead" denoiser that output the same constant correction at every SNR. The supplied `models/improved_srdnn.pt` was trained by reusing the SR stage from that first run (`models/sr_stage.pt`) and retraining the DnN and joint stages: `python train_srdnn_improved.py 0 3000 1500 1`. A from-scratch run of the command in *Quick start* follows the same recipe; its last digits may differ.
+Training uses float32 inputs/parameters; the fixed learned coefficients are exported as double-precision source arrays for evaluation. Small runtime-dependent changes are possible during retraining. Evaluation of the supplied fixed model requires no training.
+
+To retrain:
+
+```bash
+python train_srdnn.py
+```
+
+This creates `models/compact_srdnn_weights.mat`, containing the new weights, configuration, and training histories. It does not replace the embedded fixed source weights automatically. Evaluate the retrained model explicitly:
+
+```bash
+python srdnn_demo.py --weights models/compact_srdnn_weights.mat
+```
+
+```matlab
+out = srdnn_channel_demo(2000, true, 'results_retrained', ...
+    fullfile('models','compact_srdnn_weights.mat'));
+```
+
+The training constants are defined near the top of `train_srdnn.py`. The supplied fixed weights were trained for the listed grid, pilot layout, channel law, and SNR range. Changes to those assumptions require retraining and consistent evaluation settings; the current results do not establish generalization to them.
+
+## Why the two-stage idea can help
+
+Under squared-error training, an ideal unconstrained regression function would approach the conditional mean of the target given its inputs. The small networks here approximate local reconstruction rules from training examples. SR uses spatial structure to correct interpolation errors; the second stage learns a further correction suited to the frozen SR output and noise condition. Finite model capacity, limited data, and distribution changes can prevent improvement, so performance must be measured on held-out channels.
+
+The SR stage alone is trained at 25 dB. In the recorded evaluation it is slightly worse than bilinear interpolation at 0–10 dB, illustrating noise amplification under a training/test SNR mismatch. The denoiser improves the cascade in that range. Its extra contribution becomes small at high SNR, where missing channel variations and reconstruction limitations become relatively more important.
 
 ## Baselines and error calculation
 
-Every estimator sees the same pilot measurements. All SNR points reuse the same test channels and unit-noise samples, with the noise scaled to the requested variance.
+All four estimators see the same pilot measurements. All SNR points reuse the same test channels and unit-noise samples, with noise scaled to the requested variance.
 
 - **Bilinear LS:** interpolate the noisy pilot LS estimates.
-- **SR only / SR + DnN:** apply the first, or both, learned stages (compact or improved).
-- **Known-covariance LMMSE:** uses the exact channel covariance and noise variance of this simulation.
+- **Compact SR only:** apply the first learned stage to the expanded pilot image.
+- **Compact SR + DnN:** apply both learned stages.
+- **Known-covariance LMMSE:** use the exact channel covariance and noise variance of this simulation.
 
-With covariance $R=R_t\otimes R_f$ (subcarrier index varying fastest), the LMMSE estimator is
+For vectorized channel $h$, with the subcarrier index varying fastest, the covariance is $R=R_t\otimes R_f$. The LMMSE estimator is
 
 $$
-\widehat h_{\mathrm{LMMSE}}=R_{hp}(R_{pp}+\sigma_n^2I)^{-1}z_p.
+\widehat h_{\mathrm{LMMSE}}=
+R_{hp}(R_{pp}+\sigma_n^2I)^{-1}z_p.
 $$
 
+Its theoretical mean squared error per grid point is
+
+$$
+\frac{\operatorname{tr}(R)-
+\operatorname{tr}\left[R_{hp}(R_{pp}+\sigma_n^2I)^{-1}R_{ph}\right]}{561}.
+$$
+
+For the specified Gaussian channel and Gaussian pilot noise, this exact-statistics LMMSE solution is also the conditional mean and minimizes ensemble MSE. The learned cascade is not expected to outperform that optimal matched reference. It can still improve on interpolation, which does not use the full channel prior.
 
 The reported ensemble NMSE is
 
 $$
-\mathrm{NMSE}=\frac{\sum_n\|\widehat H_n-H_n\|_F^2}{\sum_n\|H_n\|_F^2},\qquad
+\mathrm{NMSE}=\frac{\sum_n\|\widehat H_n-H_n\|_F^2}
+{\sum_n\|H_n\|_F^2},\qquad
 \mathrm{NMSE}_{\mathrm{dB}}=10\log_{10}(\mathrm{NMSE}).
 $$
 
-Errors include all grid points, pilots included, and both real and imaginary parts. Lower (more negative) is better. Standard errors are computed across independent test frames and condition on the trained model; they do not measure variation across training runs.
+Errors include all grid points, including pilots, and use both real and imaginary components. Lower NMSE, or more negative NMSE in dB, is better. True test-channel power is used only in this evaluation metric, not to normalize estimator inputs.
 
-## Results
+The theoretical curve is MSE, equal to population NMSE because population channel power is one. The finite test set's mean channel power can differ slightly from one. Python's shaded 95% intervals use independent-frame standard errors of the error-to-energy ratio and condition on the supplied trained model; they do not quantify uncertainty across training runs or channel distributions. MATLAB writes the same standard-error field in its numerical output.
 
-All values are NMSE in dB on the same 2,000 held-out grids (NumPy test seed 31003). Each estimate has a standard error of about 0.06 dB or less.
+## Recorded reference results
 
-| Pilot SNR | Bilinear LS | Compact SR only | Compact SR + DnN | Improved SR only | **Improved SR + DnN** | Known-cov. LMMSE |
-|---:|---:|---:|---:|---:|---:|---:|
-| 0 dB | −2.640 | −2.286 | −5.586 | −6.609 | **−7.021** | −7.746 |
-| 5 dB | −6.845 | −6.556 | −8.303 | −9.267 | **−9.589** | −10.253 |
-| 10 dB | −10.002 | −9.887 | −10.520 | −11.518 | **−11.700** | −12.261 |
-| 15 dB | −11.793 | −11.878 | −12.060 | −13.048 | **−13.109** | −13.516 |
-| 20 dB | −12.559 | −12.763 | −12.843 | −13.859 | **−13.861** | −14.111 |
-| 25 dB | −12.832 | −13.086 | −13.140 | −14.171 | **−14.173** | −14.338 |
-
-| Pilot SNR | Improved vs compact SR + DnN | MSE reduction | Remaining gap to LMMSE |
-|---:|---:|---:|---:|
-| 0 dB | 1.43 dB | 28.1% | 0.73 dB |
-| 5 dB | 1.29 dB | 25.6% | 0.66 dB |
-| 10 dB | 1.18 dB | 23.8% | 0.56 dB |
-| 15 dB | 1.05 dB | 21.5% | 0.41 dB |
-| 20 dB | 1.02 dB | 20.9% | 0.25 dB |
-| 25 dB | 1.03 dB | 21.2% | 0.17 dB |
-
-Observations:
-
-- Most of the gain comes from the SR stage. Training it over the full SNR range, with an SNR input, a larger receptive field, and joint Re/Im processing, removes the low-SNR noise amplification of the compact SR stage.
-- The DnN stage adds 0.41 dB at 0 dB, 0.32 dB at 5 dB, and 0.18 dB at 10 dB, and almost nothing above 15 dB, where the remaining error is reconstruction-limited rather than noise-limited.
-- Relative to bilinear interpolation, the improved cascade reduces MSE by 32.4% at 10 dB and 25.9% at 20 dB (compact cascade: 11% and 6%).
-
-
-These values come from the earlier 2,000-frame Octave evaluation of the embedded compact weights. Octave draws a different test set from the NumPy one above, so the values differ in the second decimal.
+These values came from the previously verified 2,000-frame GNU Octave evaluation using the fixed weights embedded here. New NumPy or native MATLAB random draws can change the last digits and finite-sample estimates.
 
 | Pilot SNR | Bilinear LS | Compact SR only | Compact SR + DnN | Known-covariance LMMSE |
 |---:|---:|---:|---:|---:|
@@ -259,12 +275,8 @@ These values come from the earlier 2,000-frame Octave evaluation of the embedded
 | 20 dB | −12.643 dB | −12.838 dB | −12.918 dB | −14.185 dB |
 | 25 dB | −12.919 dB | −13.165 dB | −13.219 dB | −14.411 dB |
 
-The compact implementation was checked against independently implemented SciPy spatial correlations on shared fixtures, with a maximum absolute complex difference of about $4.4\times10^{-14}$.
+The cascade reduced MSE relative to bilinear interpolation by 11.26% at 10 dB and 6.14% at 20 dB. These are conditional results for this controlled channel distribution and compact model, not the published paper's numerical gains. The reconstruction figure shows the first test frame at 10 dB, selected by its fixed index; its real-part display is illustrative, while the ensemble NMSE is the performance measure.
 
-## Limitations
+Before packaging, the numerical implementation was checked against independently implemented SciPy spatial correlations on shared fixtures and a separate 3,000-channel Monte Carlo run. The fixture maximum absolute complex difference was approximately $4.4\times10^{-14}$. The source-array weight export preserves the supplied learned coefficients. Numerical equivalence is checked on identical inputs; matching seed numbers alone does not create identical inputs across languages.
 
-- All results are for this controlled synthetic channel distribution, grid, and pilot layout. Changing them requires retraining; generalization to other channels is not shown.
-- Both models assume the pilot SNR is known.
-- The exact-statistics LMMSE remains better at every SNR. The learned models are useful when the channel statistics are unknown or mismatched, which this demo does not test.
-- Uncertainty across training runs is not measured; results are for one trained model each.
-- The improved model has no MATLAB inference code yet.
+The supported conclusion is that a compact learned reconstruction-and-denoising cascade can improve sparse-pilot channel estimates over bilinear interpolation on held-out synthetic channels. This repository demonstrates that concept and its limitations without claiming the paper's original architecture, complete system simulation, or reported performance gains.
