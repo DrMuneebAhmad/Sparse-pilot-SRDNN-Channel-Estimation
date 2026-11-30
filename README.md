@@ -247,11 +247,6 @@ Observations:
 - The DnN stage adds 0.41 dB at 0 dB, 0.32 dB at 5 dB, and 0.18 dB at 10 dB, and almost nothing above 15 dB, where the remaining error is reconstruction-limited rather than noise-limited.
 - Relative to bilinear interpolation, the improved cascade reduces MSE by 32.4% at 10 dB and 25.9% at 20 dB (compact cascade: 11% and 6%).
 
-![Reconstruction example at 10 dB](results_improved/reconstruction_example.png)
-
-*First test frame at 10 dB pilot SNR (real part). Frame NMSE: bilinear −14.13 dB, compact SR + DnN −15.17 dB, improved SR + DnN −16.31 dB, LMMSE −16.94 dB. The ensemble NMSE above is the performance measure; this frame is illustrative.*
-
-### Compact-model reference results in GNU Octave
 
 These values come from the earlier 2,000-frame Octave evaluation of the embedded compact weights. Octave draws a different test set from the NumPy one above, so the values differ in the second decimal.
 
@@ -273,7 +268,3 @@ The compact implementation was checked against independently implemented SciPy s
 - The exact-statistics LMMSE remains better at every SNR. The learned models are useful when the channel statistics are unknown or mismatched, which this demo does not test.
 - Uncertainty across training runs is not measured; results are for one trained model each.
 - The improved model has no MATLAB inference code yet.
-
-## Conclusion
-
-A learned reconstruction-and-denoising cascade improves sparse-pilot channel estimates over bilinear interpolation on held-out synthetic channels. Following the paper's SRDnN structure more closely — SRCNN-style super-resolution, DnCNN-style denoising, joint Re/Im processing, and training across the full SNR range — gains a further 1.0–1.4 dB and brings the estimator within 0.2–0.7 dB of the optimal known-statistics LMMSE. These are results of this demonstration, not the published paper's reported gains.
