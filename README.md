@@ -209,11 +209,6 @@ $$
 \widehat h_{\mathrm{LMMSE}}=R_{hp}(R_{pp}+\sigma_n^2I)^{-1}z_p.
 $$
 
-For this Gaussian channel and Gaussian noise it is the conditional mean and minimizes ensemble MSE, so it is a **lower bound** that no learned model is expected to beat. Its theoretical MSE per grid point is
-
-$$
-\frac{\operatorname{tr}(R)-\operatorname{tr}\left[R_{hp}(R_{pp}+\sigma_n^2I)^{-1}R_{ph}\right]}{561}.
-$$
 
 The reported ensemble NMSE is
 
